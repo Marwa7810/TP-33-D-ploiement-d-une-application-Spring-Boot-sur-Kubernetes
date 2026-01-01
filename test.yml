@@ -1,0 +1,34 @@
+name: Secure Pipeline
+on: push
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      # CORRECTION 1 : Utilisation des Secrets
+      - name: Deploy with credentials
+        run: |
+          # Les secrets sont passés en variables d'environnement, pas affichés
+          echo "Deploying..."
+          curl -u "admin:$DB_PASSWORD" https://api.example.com/deploy
+        env:
+          # On récupère les valeurs depuis les Settings du repo
+          API_KEY: ${{ secrets.API_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          
+      # CORRECTION 2 : Suppression du mode priviligié
+      - name: Run container safely
+        # On retire --privileged. Si besoin, on utilise --cap-add
+        run: docker run ubuntu:latest echo "Running safely"
+        
+      # CORRECTION 3 : Protection contre l'injection
+      - name: Process user input safely
+        env:
+          # On assigne l'input à une variable d'environnement
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          # On utilise la variable, le shell ne l'interprétera pas comme du code
+          echo "Le corps de l'issue est : $ISSUE_BODY"
